@@ -1,0 +1,1683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Lab · Spin &amp; wobble</title>
+<style>
+:root{color-scheme:dark;--bg:#090e17;--panel:#101824;--line:#263140;--ink:#eef4ff;--muted:#a1afc2;--aqua:#61e6d6;--gold:#ffbc6b;--blue:#95b2ff;--mono:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+button,select,input{font:inherit;cursor:pointer;accent-color:var(--aqua)}
+button,select{background:transparent;color:inherit;border:0;border-radius:8px;padding:8px 12px;white-space:nowrap;font-size:14px;font-weight:500}
+button:hover,select:hover{background-color:#ffffff0d;color:white}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+button,header,.row,.brand,.tabs,.legend,.transport,.setting,.switch{display:flex;align-items:center;gap:9px}
+h1,h2,h3,p{margin:0} h1{font-size:20px;letter-spacing:-.65px}h2{font-size:18px;letter-spacing:-.35px;font-weight:600}
+header{height:76px;justify-content:space-between}
+.brand{gap:12px}.brand span{border-left:1px solid #354357;margin-left:6px;padding-left:18px;font-weight:400;color:var(--muted)}
+main,header{width:min(1520px,94%);margin:auto}
+.outline,select{border:1px solid #334052}
+select{padding:7px 9px;color:#dce6f4;background:#131e2d}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(328px,27vw,390px);gap:16px;margin-bottom:22px;min-height:clamp(646px,calc(100dvh - 100px),950px)}
+article,aside{border:1px solid var(--line);border-radius:18px;background:var(--panel);overflow:hidden}
+article{display:flex;flex-direction:column}
+#viewport{position:relative;isolation:isolate;overflow:hidden;flex:1;background:radial-gradient(ellipse at 50% 50%,#132638 0%,#09121e 53%,#050a12 95%);min-height:455px}
+#scene{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab;z-index:-1}
+#scene:active{cursor:grabbing}
+.toolbar,.viewfoot{position:absolute;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.toolbar{top:18px}
+.toolbar>*,.viewfoot button{pointer-events:auto}
+.tabs{background:#0d1622ed;border:1px solid #2a3646;padding:4px;border-radius:12px;gap:3px}
+.tabs button{color:#afbed2;padding:8px 14px}
+.tabs button[aria-pressed=true]{background:#233444;color:#f3f8ff;box-shadow:0 1px 4px #0004}
+.viewfoot{bottom:18px;font-size:13px;color:#c0ccdb;text-shadow:0 1px 4px black}
+.legend{gap:16px;flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+.dash{width:17px;border-top:1px dashed currentColor}
+.icon{justify-content:center;padding:9px;color:#c6d3e4}
+.viewfoot button{background:#0d1725c9}
+.viewfoot button:hover{background:#233444}
+.transport{padding:16px 20px;gap:12px;border-top:1px solid var(--line)}
+#play{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:var(--aqua);color:#092321;justify-content:center}
+#play:hover{background:#97fff0}
+#speed{border:0;background:var(--panel);padding:6px}
+#clock,output,.value,.dialrate{font:15px var(--mono);font-variant-numeric:tabular-nums}
+#clock{color:#c3ccda;min-width:6.2ch;text-align:right}
+input[type=range]{display:block;appearance:none;width:100%;height:20px;background:transparent;margin:0;min-width:25px;--tone:var(--aqua)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--tone) var(--fill),#344052 var(--fill))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:var(--tone);border-radius:50%;margin-top:-4.5px;box-shadow:0 0 0 3px #10182480}
+input[type=range]::-moz-range-track{height:4px;background:#344052}
+input[type=range]::-moz-range-progress{background:var(--tone);height:4px}
+input[type=range]::-moz-range-thumb{background:var(--tone);border:none;border-radius:50%}
+aside{display:flex;flex-direction:column}
+section{padding:clamp(18px,2.8vh,30px) clamp(18px,1.8vw,30px);border-bottom:1px solid var(--line)}
+section:last-child{border:none}
+.row,.setting{justify-content:space-between}
+.setting{margin:18px 0 6px}
+output{color:var(--aqua)}
+#tilt{--tone:var(--blue)}#spin{--tone:var(--gold)}
+#spinOut,.gold{color:var(--gold)}#tiltOut{color:var(--blue)}
+#preOut,.teal,a{color:var(--aqua)}
+#preset{max-width:55%;font-size:13px}
+#type{font-size:13px;color:var(--muted)}
+.dials{display:flex;justify-content:space-around;margin:16px 0 12px;gap:10px}
+.dial{text-align:center;flex:1}
+.dial canvas{width:clamp(68px,10.5vh,112px);height:clamp(68px,10.5vh,112px);display:block;margin:auto auto 6px}
+.dialrate{display:block;margin-top:4px;font-size:16px;font-weight:bold}
+.small{font-size:13px;color:var(--muted);line-height:1.55}
+.readout{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;background:#101b29}
+.readout h2{font-size:16px}
+.value{font-size:16px;color:var(--aqua)}
+.switch{font-size:14px;cursor:pointer;justify-content:space-between;margin-top:6px}
+.switch input{appearance:none;margin:0;background:#374557;width:36px;height:21px;border-radius:20px;padding:3px}
+.switch input:checked{background:var(--aqua)}
+.switch input:before{content:'';display:block;border-radius:50%;width:15px;height:15px;background:white;transition:transform .15s}
+.switch input:checked:before{transform:translateX(15px);background:#11262e}
+[hidden]{display:none!important}
+dialog{width:min(620px,94%);background:#111b29;border:1px solid #36475c;border-radius:18px;color:var(--ink);padding:26px;max-height:88dvh}
+dialog::backdrop{background:#01060dcc;backdrop-filter:blur(4px)}
+dialog p,dialog li{color:#c3d0e1;font-size:15px;line-height:1.6;margin:9px 0}
+dialog h2{font-size:22px}dialog h3{font-size:16px;margin-top:22px}dialog b{color:#f9fcff}
+.formula{padding:12px;background:#09121d;color:var(--aqua);font:14px/1.8 var(--mono);border-radius:8px}
+@media(max-height:780px) and (min-width:931px){
+header{height:62px}main{min-height:clamp(575px,calc(100dvh - 78px),710px)}section{padding-block:16px}.setting{margin:12px 0 4px}.dials{margin:12px 0 8px}.readout{gap:6px}.transport{padding:12px 16px}}
+@media(max-width:1080px){main,header{width:96%}.toolbar,.viewfoot{left:12px;right:12px}.tabs button{padding:7px 9px}.legend{gap:10px}.transport{gap:6px}}
+@media(max-width:930px){
+main{grid-template-columns:1fr;gap:12px}#viewport{min-height:clamp(405px,60vh,640px)}header{height:64px}
+aside{display:grid;grid-template-columns:1fr 1fr}section:first-child{border-right:1px solid var(--line)}section{padding:18px}.readout{grid-column:1/-1}.dial canvas{width:82px;height:82px}
+}
+@media(max-width:650px){
+main,header{width:calc(100% - 20px)}.brand{gap:6px}.brand span{display:none}header button{padding:7px 10px;font-size:13px}
+aside{display:flex}section:first-child{border-right:0}.tabs{gap:0;padding:3px}
+.tabs button{font-size:12px;padding:8px}.toolbar{top:10px;gap:4px}.toolbar select{max-width:78px;font-size:12px;padding:7px 3px}
+.viewfoot{bottom:10px;font-size:11px}.legend{gap:9px}.legend span{gap:4px}
+.transport{padding:10px;gap:4px}#clock{font-size:13px}#play{width:35px;height:35px}.icon{padding:7px}#speed{font-size:13px;padding:3px}
+#viewport{min-height:clamp(370px,55vh,540px)}.setting{margin:12px 0 4px}
+}
+@media(max-width:390px){.tabs button{font-size:11px;padding:7px 5px}.viewfoot{font-size:10px}}
+.linked #viewport{background:radial-gradient(ellipse 33% 65% at 25% 51%,#132638,transparent),radial-gradient(ellipse 33% 65% at 75% 51%,#102437,transparent),#050b14}
+.pair{position:absolute;inset:84px 0 58px;display:grid;grid-template-columns:1fr 1fr;pointer-events:none}
+.pair>div{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.25px}
+.pair>div+div{border-left:1px solid #273749}
+.observer{padding:11px 20px;display:flex;justify-content:center;align-items:center;gap:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.observer .tabs{padding:3px}
+.observer .tabs button[aria-pressed=true]{background:#193c42;color:var(--aqua)}
+.dial input{margin:6px auto 0;max-width:144px}
+.dial #changeB{--tone:var(--gold)}
+.dial input:disabled{opacity:.4;cursor:default}
+.linked .readout{min-height:112px}
+.linked .dials{gap:24px}
+.linked .legend>div{display:contents}
+@media(min-width:600px){
+  .linked .legend{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .linked .legend>div{display:flex;gap:14px;justify-content:center;padding-left:46px}
+}
+@media(max-width:1150px){
+  .tabs button{padding:7px 9px;font-size:13px}
+  .linked .legend{font-size:12px;gap:10px}
+}
+@media(max-width:700px){
+  .tabs button{font-size:12px;padding:7px}
+  .observer{gap:7px;padding:8px 4px;font-size:12px}
+  .linked #viewport{min-height:clamp(295px,67vw,410px)}
+  .pair{inset:68px 0 50px}.pair>div{font-size:13px}
+  .linked .legend{font-size:11px}
+  .toolbar{left:9px;right:9px}
+}
+@media(max-width:535px){
+  .toolbar .tabs{width:100%;justify-content:space-between}
+  .toolbar .tabs button{flex:1;justify-content:center;padding:7px 2px}
+  .toolbar select{position:absolute;top:48px;right:0}
+  .linked .toolbar select{top:auto;bottom:auto;transform:translateY(48px);right:0}
+  .pair{inset:59px 0 52px}.pair>div{padding-top:5px}
+  .pair>div+div{text-align:left;padding-left:8px}
+  .linked #viewport{min-height:clamp(306px,79vw,400px)}
+  .linked .legend{column-gap:12px;row-gap:3px}
+  .linked .viewfoot{left:10px;right:9px}
+  .observer .tabs button{font-size:11px;padding:7px 6px}
+  .toolbar select{font-size:11px;padding:5px 2px}
+}
+@media(max-width:370px){
+  h1{font-size:16px;white-space:nowrap}
+  header .row{gap:2px}
+  header .brand svg{width:32px}
+  .tabs{gap:1px}.tabs button{font-size:11px}
+  .pair>div{font-size:11px}
+  .observer{gap:5px;font-size:11px}
+  .observer .tabs button{padding:7px 4px}
+  .linked .legend{font-size:10px;gap:7px}
+}
+:root{--violet:#c4a2ff}
+.observer .tabs [data-follow=manual][aria-pressed=true]{background:#382c50;color:#e2ceff}
+#manual{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:0 24px 12px}
+#manual label{min-width:0;color:#dce6f4;font-size:13px}
+#manual .setting{margin:0 0 4px}
+#manual input{--tone:var(--violet)}
+#manual output{color:var(--violet);font-size:14px}
+.manual .observer{padding-bottom:9px}
+.manual .observer>span{color:var(--violet);font-weight:600}
+.manual .legend>div:last-child span:last-child i{box-sizing:border-box;width:10px;height:10px;border:2px solid var(--violet);background:none}
+@media(min-width:931px){
+  .manual #viewport{min-height:380px}
+  .manual .pair{top:74px}
+}
+@media(max-width:930px){
+  .manual + aside .readout{order:-1;border-bottom:1px solid var(--line);padding:13px 18px;gap:5px}
+}
+@media(max-width:700px){
+  #manual{padding:2px 12px 8px;gap:14px}
+  #manual .setting{display:block;font-size:12px}
+  #manual output{display:block;font-size:13px;margin-top:3px}
+}
+@media(max-width:440px){
+  .observer>span{position:absolute;clip-path:inset(50%)}
+  .observer .tabs{width:calc(100% - 10px);justify-content:space-between}
+  .observer .tabs button{padding:7px 5px;justify-content:center;flex:auto}
+  .manual .legend{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
+  .manual .legend>div{display:flex;flex-direction:column;gap:4px}
+}
+#shape{font-size:13px}
+#fiveControls .tabs{margin:16px 0 10px}
+#fiveControls .tabs button{flex:1;justify-content:center;padding:8px 5px;font-size:13px}
+#fiveControls .tabs button[aria-pressed=true],.axes button[aria-pressed=true]{background:#193c42;color:var(--aqua);border-color:#387570}
+.axes{display:grid;grid-template-columns:repeat(5,1fr);margin:15px 0 12px;gap:6px}
+.axes button{font:14px var(--mono);border:1px solid #334052;padding:10px 3px;justify-content:center}
+#cubeAxes button{padding-block:7px}
+#cubeSpin{--tone:var(--gold)}
+#cubeTilt{--tone:var(--blue)}
+#cubeTiltOut{color:var(--blue)}
+#sixControls .readout{gap:10px}
+#sixControls h3{font-weight:500;font-size:15px}
+#sixControls .value{font-size:14px}
+#sixControls .setting{margin:12px 0 4px}
+#sixReason{min-height:4.6em}
+#sixControls .row h2 + span{font-size:13px;color:var(--muted)}
+#fiveRate{--tone:var(--gold)}
+#fiveTilt{--tone:var(--blue)}
+#fiveControls h3{font-weight:500;font-size:15px}
+#fiveControls .value{font-size:14px}
+#fiveControls .small{min-height:3em}
+#fiveControls .readout{gap:13px}
+.spatial .pair>div+div{padding-left:0;text-align:center}
+.spatial .viewfoot{justify-content:flex-end}
+.spatial .legend{display:flex;justify-content:center;gap:20px}
+.spatial .legend>div{display:contents}
+.spatial .pair>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.spatial .pair>div:after{content:attr(data-subtitle);font-size:13px;color:var(--muted);font-weight:400}
+.spatial .pair>div+div:after{color:var(--aqua)}
+button[data-mode=six][aria-pressed=false]{color:var(--aqua)}
+@media(min-width:931px) and (max-width:1100px), (min-width:536px) and (max-width:625px){
+ .toolbar .tabs button{font-size:12px;padding-inline:7px}
+}
+@media(max-width:830px){
+ .brand span{display:none}
+}
+@media(max-width:535px){
+ #shape{padding:6px 3px;font-size:12px}header .row{gap:4px}
+ header .outline{padding:7px;font-size:0;gap:0}
+ header h1{font-size:16px;white-space:nowrap}
+ .toolbar .tabs button{font-size:11px;padding:8px 3px}
+ .spatial .pair>div:after{font-size:11px}
+ .spatial .legend{gap:12px}
+ .spatial .pair{inset:51px 0 45px}
+ .spatial #viewport{min-height:clamp(330px,86vw,429px)}
+ #sixControls section:nth-child(2){order:-1}
+}
+@media(max-width:402px){
+ .toolbar .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:1px}
+ .toolbar .tabs button{font-size:12px;padding:5px 1px}
+ .linked .pair{top:83px}
+ .linked .toolbar select{transform:translateY(61px)}
+ .toolbar select{top:75px}
+ .linked #viewport,.manual #viewport{min-height:355px}
+ .spatial #viewport{min-height:371px}
+}
+@media(max-width:375px){
+ .toolbar .tabs button{font-size:10px;padding:8px 1px}
+ .toolbar{left:5px;right:5px}
+ .brand svg{width:28px}
+}
+#cubeObserver{padding:10px 21px 12px;border-top:1px solid var(--line);background:#131b2c}
+#cubeObserver .row{gap:10px}
+#cubeObserver h3{color:var(--violet);font-weight:600;font-size:15px}
+#cubeObserver .tabs{padding:3px;margin-right:auto}
+#cubeObserver button,#extraPlane{font-size:13px;padding:6px 10px}
+#cubeObserver button[aria-pressed=true]{background:#382c50;color:#e2ceff}
+#cubeObserver input{--tone:var(--violet)}
+#cubeObserver output{color:var(--violet);font-size:14px}
+#cubeObserver .setting{margin:9px 0 3px;font-size:13px}
+#cubeObserver .observerInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+#cubeObserver .extras{display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:center}
+#cubeObserver .extras label{min-width:0}
+#extraPlane{width:100%;margin-top:8px}
+#cubeTracking:has(:disabled){opacity:.47}
+#sixSpeed{font:14px var(--mono);color:var(--gold);white-space:nowrap}
+#sixFeedback{font-size:12px;color:var(--muted);white-space:nowrap}
+#sixFeedback strong{display:block}
+.cubeExperiment #viewport{min-height:370px}
+.cubeExperiment .pair{top:69px}
+.cubeExperiment .viewfoot{bottom:9px}
+.cubeExperiment .pair>div:after{font-size:12px}
+#sixControls .readout{gap:8px}
+#sixControls #sixReason{min-height:3.1em}
+@media(max-width:1060px){
+  #cubeObserver{padding:9px 12px 10px}
+  #cubeObserver .observerInputs{gap:14px}
+  #cubeObserver button{font-size:12px;padding:6px 8px}
+}
+@media(max-width:700px){
+  .cubeExperiment .pair{top:58px}
+  #cubeObserver .setting{display:block}
+  #cubeObserver output{display:block;margin-top:3px}
+  #cubeObserver .row{gap:6px;flex-wrap:wrap}
+  #cubeObserver h3{font-size:13px}
+}
+@media(max-width:535px){
+  #cubeObserver .tabs{order:3;width:100%}
+  #cubeObserver .tabs button{flex:1;justify-content:center}
+  #sixFeedback{display:flex;gap:6px;align-items:center;margin-left:auto}
+  #cubeObserver{padding:8px 9px}
+  #cubeObserver .extras{gap:9px}
+  #sixSpeed,#cubeObserver output{font-size:12px}
+  #cubeObserver .setting{font-size:12px}
+  #cubeObserver .row>button{padding:4px 7px}
+  .cubeExperiment .pair{top:52px}
+  .cubeExperiment #viewport{min-height:305px}
+}
+@media(max-width:402px){
+  .cubeExperiment .pair{top:84px}
+  .cubeExperiment #viewport{min-height:341px}
+  #cubeObserver h3{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g transform="rotate(-32 20 20)" stroke="#61e6d6"><circle cx="20" cy="20" r="13" stroke-width="2"/><ellipse cx="20" cy="20" rx="21" ry="6.8" stroke-width="1.6"/><circle cx="20" cy="20" r="3.5" fill="#61e6d6"/></g></svg>
+<h1>Orbit Lab</h1><span>Rotation &amp; projection</span>
+</div>
+<div class="row">
+<select id="shape" aria-label="Shape"><option value="ship">Spaceship</option><option value="ring">Flat ring</option></select>
+<button id="reset" class="icon" aria-label="Reset experiment" title="Reset experiment"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 8"/></svg></button>
+<button class="outline" id="help"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.3c-1.2 1-2 1.1-2 3M12 16v2"/></svg>How it works</button>
+</div>
+</header>
+<main>
+<article class="linked manual">
+<div id="viewport">
+<canvas id="scene" aria-label="Interactive 3D view. Drag to orbit, scroll to zoom, or use arrow keys and plus or minus." tabindex="0"></canvas>
+<div class="toolbar">
+<div class="tabs" role="group" aria-label="Experiment view">
+<button data-mode="linked" aria-pressed="true">Side by side</button>
+<button data-mode="ship" aria-pressed="false">3D view</button>
+<button data-mode="path" aria-pressed="false">4D path</button>
+<button data-mode="shadow" aria-pressed="false">4D shadow</button>
+<button data-mode="five" aria-pressed="false">5D ring</button>
+<button data-mode="six" aria-pressed="false">6D cube</button>
+</div>
+<select id="projection" hidden aria-label="Visible dimensions"><option>XYZ</option><option>XYW</option><option>XZW</option><option>YZW</option></select>
+</div>
+<div class="pair" id="pair"><div id="objectTitle">3D ship</div><div id="pathTitle">4D path</div></div>
+<div class="viewfoot">
+<div class="legend" id="legend"></div>
+<button id="home" class="outline icon" title="Reset camera" aria-label="Reset camera"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
+</div>
+</div>
+<div class="observer" id="observer">
+<span>Observer</span>
+<div class="tabs" role="group" aria-label="Observer motion">
+<button data-follow="none" aria-pressed="false">Fixed</button>
+<button data-follow="wobble" aria-pressed="false">Follow wobble</button>
+<button data-follow="both" aria-pressed="false">Follow both</button>
+<button data-follow="manual" aria-pressed="true">Manual</button>
+</div>
+</div>
+<div id="manual" role="group" aria-label="Manual observer rotation">
+<label><span class="setting">Observer WZ <output for="obsA" id="obsAOut"></output></span><input id="obsA" aria-label="Observer WZ rate" type="range" min="-120" max="120" step="3" value="0"></label>
+<label><span class="setting">Observer XY <output for="obsB" id="obsBOut"></output></span><input id="obsB" aria-label="Observer XY rate" type="range" min="-120" max="120" step="3" value="0"></label>
+<label><span class="setting">Observer tilt <output for="obsTilt" id="obsTiltOut"></output></span><input id="obsTilt" aria-label="Observer tilt" type="range" min="0" max="90" step="1" value="0"></label>
+</div>
+<div id="cubeObserver" hidden>
+<div class="row">
+<h3>6D observer</h3>
+<div class="tabs" role="group" aria-label="6D observer controls">
+<button data-frame="fixed" aria-pressed="false">Fixed</button>
+<button data-frame="manual" aria-pressed="true">Manual</button>
+<button data-frame="planes" aria-pressed="false" id="planeTab">Planes</button>
+</div>
+<span id="sixFeedback">6D speed <strong id="sixSpeed"></strong></span>
+<button class="outline" id="zeroObserver" title="Clear all observer rates and tilt">Zero</button>
+</div>
+<div id="cubeTracking" class="observerInputs">
+<label><span class="setting">Spin <output id="trackSpinOut" for="trackSpin"></output></span><input id="trackSpin" type="range" min="-120" max="120" step="6" value="0" aria-label="Observer spin in UVW"></label>
+<label><span class="setting">Wobble <output id="trackPreOut" for="trackPre"></output></span><input id="trackPre" type="range" min="-120" max="120" step="6" value="0" aria-label="Observer wobble in UVW"></label>
+<label><span class="setting">Axis tilt <output id="trackTiltOut" for="trackTilt"></output></span><input id="trackTilt" type="range" min="0" max="90" step="1" value="0" aria-label="Observer axis tilt in UVW"></label>
+</div>
+<div id="extraRotations" class="extras" hidden>
+<select id="extraPlane" aria-label="Observer rotation plane"></select>
+<label><span class="setting">Additional rotation <output for="extraRate" id="extraRateOut"></output></span><input id="extraRate" type="range" min="-120" max="120" step="6" value="0" aria-label="Additional observer plane rate"></label>
+</div>
+</div>
+<div class="transport">
+<button id="play" aria-label="Pause"></button>
+<button id="rewind" class="icon" aria-label="Return to start" title="Return to start"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M3 3h2v14H3zM16 3 6 10l10 7z"/></svg></button>
+<input type="range" id="time" aria-label="Time in seconds" min="0" max="20" step="any" value="0">
+<span id="clock">0.00 s</span>
+<select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+</article>
+<aside id="regularControls">
+<section>
+<div class="row"><h2 id="motionTitle">Ship motion</h2><select id="preset" aria-label="Motion preset"><option value="steady">Spin + wobble</option><option value="equal">Equal rates</option><option value="opposite">Opposite rates</option><option value="simple">Pure spin</option><option value="custom" disabled>Custom</option></select></div>
+<label class="setting" for="spin">Spin <output id="spinOut"></output></label>
+<input type="range" id="spin" min="-120" max="120" step="6" value="72">
+<label class="setting" for="pre">Wobble <output id="preOut"></output></label>
+<input type="range" id="pre" min="-120" max="120" step="6" value="24">
+<label class="setting" for="tilt">Axis tilt <output id="tiltOut"></output></label>
+<input type="range" id="tilt" min="0" max="90" step="1" value="32">
+</section>
+<section>
+<div class="row"><h2 id="planes">4D rotation</h2><span id="type"></span></div>
+<div class="dials">
+<div class="dial"><canvas id="dialA" width="240" height="240"></canvas><span id="planeA" class="small">WZ plane</span><span id="rateA" class="dialrate teal"></span><input type="range" step="6" id="changeA" aria-label="WZ plane rate"></div>
+<div class="dial"><canvas id="dialB" width="240" height="240"></canvas><span id="planeB" class="small">XY plane</span><span id="rateB" class="dialrate gold"></span><input type="range" step="6" id="changeB" aria-label="XY plane rate"></div>
+</div>
+<p id="insight" class="small"></p>
+</section>
+<section class="readout">
+<div class="row"><h2 id="metric"></h2><span class="value" id="measure"></span></div>
+<p id="description" class="small"></p>
+<label id="lockrow" class="switch">Rotate with ship<input type="checkbox" id="lock"></label>
+<label id="undorow" class="switch" hidden>Undo 4D rotation<input type="checkbox" id="undo"></label>
+</section>
+</aside>
+<aside id="fiveControls" hidden>
+<section>
+<h2>Flat ring in 5D</h2>
+<div class="tabs" role="group" aria-label="Ring motion">
+<button data-law="spin" aria-pressed="false">Spin in place</button>
+<button data-law="plane" aria-pressed="true">Rotate WV only</button>
+</div>
+<p class="small" id="lawText"></p>
+<label class="setting" for="fiveRate">Rotation rate <output class="gold" id="fiveRateOut"></output></label>
+<input type="range" id="fiveRate" min="-120" max="120" step="6" value="72">
+<label class="setting" for="fiveTilt">Tilt from WV toward XY <output id="fiveTiltOut"></output></label>
+<input type="range" id="fiveTilt" min="0" max="90" step="1" value="45">
+</section>
+<section>
+<h2>Three-axis projection</h2>
+<div id="axisChoices" class="axes" role="group" aria-label="Three visible spatial coordinates"></div>
+<p class="small" id="hiddenAxes"></p>
+</section>
+<section class="readout">
+<div class="row"><h3>Projected shape</h3><span class="value" id="projectedShape"></span></div>
+<div class="row"><h3>Rim markers</h3><span class="value" id="markerMotion"></span></div>
+<p class="small" id="fiveReason"></p>
+</section>
+</aside>
+<aside id="sixControls" hidden>
+<section>
+<div class="row"><h2>Cube motion</h2><span>UVW</span></div>
+<label class="setting" for="cubeSpin">Spin <output class="gold" id="cubeSpinOut"></output></label>
+<input type="range" id="cubeSpin" min="-120" max="120" step="6" value="72">
+<label class="setting" for="cubePre">Wobble <output id="cubePreOut"></output></label>
+<input type="range" id="cubePre" min="-120" max="120" step="6" value="24">
+<label class="setting" for="cubeTilt">Axis tilt <output id="cubeTiltOut"></output></label>
+<input type="range" id="cubeTilt" min="0" max="90" step="1" value="32">
+</section>
+<section>
+<div class="row"><h2>Three-axis projection</h2><span>Right view</span></div>
+<div id="cubeAxes" class="axes" role="group" aria-label="Three visible axes in six dimensions"></div>
+<p class="small" id="cubeHidden"></p>
+</section>
+<section class="readout" aria-label="Selected projection">
+<div class="row"><h3>Shape now</h3><span class="value" id="cubeShape"></span></div>
+<div class="row"><h3>Corner motion</h3><span class="value" id="cubeMotion"></span></div>
+<div class="row"><h3>Full 6D motion</h3><span class="value" id="sixMotion"></span></div>
+<p class="small" id="sixReason"></p>
+</section>
+</aside>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+<div class="row"><h2 id="guideTitle">Can one rotation explain both motions?</h2><button id="close" aria-label="Close guide" class="icon">✕</button></div>
+<h3>One cube, six coordinates</h3>
+<p>In <b>6D cube</b>, the left pane shows UVW in the fixed world frame. The right pane shows three axes in your observer’s frame. Keep UVW selected and try to stop the cube on the right while the left keeps turning. Dragging either camera only changes the viewing angle.</p>
+<p><b>Manual</b> sets your observer’s spin, wobble and tilt in UVW. The observer stays at the center. <b>Planes</b> adds independent rates in any of the 15 coordinate planes. The rates accumulate across planes and remain active in Manual. The count on the Planes button shows how many extra rates are active. <b>Fixed</b> bypasses all observer rotation. <b>Zero</b> clears only the observer settings.</p>
+<p>The app applies the inverse observer rotation to every 6D corner before choosing the visible coordinates. It undoes wobble, tilt and spin in that order, then applies inverse plane rotations in menu order. Rates are measured from time zero.</p>
+<p><b>6D speed</b> is the root mean square speed of the eight corners in the observer frame, in cube radii per simulated second. A radius is the distance from the center to a corner. <b>Full 6D motion</b> checks an entire cycle in all six coordinates. A stationary three-axis projection alone can hide motion.</p>
+<p>Each point p on a 3D cube has six spatial coordinates. R(t) spins the cube about a tilted axis while that axis precesses. The following construction gives equal weight to each group of three coordinates.</p>
+<p class="formula">XYZ = p / √2<br>UVW = R(t) p / √2</p>
+<p>This is a rigid 3D cube embedded in 6D. Each group contributes half the squared distance between any two points. For a fixed observer, XYZ keeps a smaller, stationary cube. UVW shows the same cube spinning and wobbling. This result depends on how the cube is embedded.</p>
+<p><b>Shape now</b> describes the selected projection before the camera draws it. A mix of axes can shear the cube or flatten it. <b>Corner motion</b> checks all eight corners across a complete cycle, even when paused. A flat projection can still move.</p>
+<h3>Flat ring and the fifth dimension</h3>
+<p>Choose <b>Flat ring</b> in the header for a marked, planar ring in the original views. Try <b>Pure spin</b> and the fixed observer. The 4D path encodes orientation. At zero tilt only W and Z vary, so displaying just one of those coordinates turns that circle into a line.</p>
+<p>In <b>5D ring</b>, X, Y, Z, W and V are spatial coordinates of actual rim points. Both panels project the same unit ring at the same instant. The left panel keeps W and V. The right keeps your chosen three axes. Drag either view to change its camera angle. The shape readout describes the projection before the camera draws it on screen.</p>
+<p>For a marker at angle φ, set u(φ) = (cos φ, sin φ). The initial ring is split between XY and WV by tilt α. Its Z coordinate is always zero. The rotating angle is θ = rate × time.</p>
+<p class="formula">Spin in place<br>XY = sin α · u(φ + θ)<br>WV = cos α · u(φ + θ)<br><br>Rotate WV only<br>XY = sin α · u(φ)<br>WV = cos α · u(φ + θ)</p>
+<p>Both formulas preserve every distance around the ring because sin² α + cos² α = 1. In the first case, each marker visits the entire circle. A fixed projection that holds even one marker still must send the whole circle to one point.</p>
+<p>In the second case the ring’s plane itself turns through 5D. For a tilt between 0° and 90°, XYZ shows a smaller stationary circle while WV shows a spinning circle. Try 45°, switch between motions, then try 0° and see what survives.</p>
+<h3>Try matching the motion</h3>
+<p>In <b>Manual</b>, the observer sits at the ship’s center. The right pane shows two orientations in one fixed coordinate system. The amber point is the ship and the violet ring marks the observer. Each is a projection of a four-coordinate unit quaternion. The left pane shows the ship relative to the observer, using q<sub>observer</sub>⁻¹ q<sub>ship</sub>.</p>
+<p>Use the violet sliders to turn the observer in the WZ and XY planes and set the tilt of its axis at time zero. Rates apply from the start of the timeline. At zero tilt the XY circle has zero radius. Use arrow keys on a slider for fine adjustments.</p>
+<p><b>Relative speed</b> is the magnitude of the difference between the two angular velocity vectors in 3D, per simulated second. A marker crossing or a momentary zero can be misleading. The app reports <b>At rest</b> when the relative orientation stays constant for all time. Two orientations can maintain a fixed offset.</p>
+<p>Choose <b>Equal rates</b> and watch the amber dial stop. The ship still spins and wobbles. One circle in four dimensions now describes its entire orientation.</p>
+<h3>Side by side</h3>
+<p>Both panes use the same clock. The left light marks a point on the rim. The right light represents the entire orientation. Drag inside either pane to orbit it independently. Change the 3D rates or drag the sliders under the dials to drive the ship from 4D. Spin equals WZ minus XY, and wobble equals WZ plus XY. Each slider’s range keeps both 3D rates within ±120°/s.</p>
+<p><b>Fixed</b> shows the world view. <b>Follow wobble</b> removes precession and leaves the ship spinning about a steady axis. <b>Follow both</b> also follows the spin, holding the ship at its initial tilt. The stars move with respect to this observer. On the right, the hollow marker follows the original motion and the solid point shows the observer’s view. The dials always show the original rates.</p>
+<h3>3D ship</h3>
+<p>The amber light marks one point on the rim. The teal axis sweeps out a cone around the fixed vertical. This is steady precession with a fixed tilt. Spin means the final rotation about the tilted axis, measured relative to the precessing frame.</p>
+<p>Drag to orbit, scroll to zoom, or focus the view and use the arrow keys and +/−. Space pauses playback. <b>Rotate with ship</b> expresses everything in the ship’s frame about its fixed center. The world axis and stars then move around you. Dragging changes your external view of that frame.</p>
+<h3>4D path</h3>
+<p>One point on a unit sphere in four dimensions encodes the ship’s orientation. Its four coordinates form a quaternion. The two dials show the angles in perpendicular planes. Their circle radii are cos(tilt/2) and sin(tilt/2). Both dials use the same reference scale.</p>
+<p class="formula">A = (wobble + spin) / 2<br>B = (wobble − spin) / 2<br>(w, z) = cos(tilt/2) · (cos At, sin At)<br>(x, y) = sin(tilt/2) · (cos Bt, sin Bt)</p>
+<p>These are the coordinates of one uniform 4D rotation. Generally this is a double rotation. Equal rates make B zero. Opposite rates make A zero. At zero tilt the XY radius vanishes. The path shows one complete cycle projected onto your chosen coordinates. Opposite quaternion points encode the same 3D orientation.</p>
+<p><b>Undo 4D rotation</b> applies angles −At and −Bt to the orientation point. The dials continue to show the original motion. The amber point stays fixed. This is an observer in the mathematical space of orientations. A physical observer at the ship’s center would have to follow its changing 3D rotation.</p>
+<p>To draw the ship, every local point v becomes q v q⁻¹, with v treated as a pure quaternion. The app compares that result against a separate calculation using Rz(wobble × t) Rx(tilt) Rz(spin × t). The reported error is the largest current separation among 64 corresponding rim points, as a percentage of the radius.</p>
+<h3>Direct shadow</h3>
+<p>Here the ship starts tilted in XYZ with W = 0. Rotate its actual points in XY at the spin rate and ZW at the wobble rate. The selector keeps three coordinates and drops the fourth. The dashed outline and hollow dot show the intended 3D motion in XYZ. Other views show the shadow alone. The error compares the XYZ shadow with the target, before camera rotation.</p>
+<p>This example illustrates the geometric constraint. Each point keeps its 4D distance from the center. If the shadow also keeps its 3D radius, the hidden offset must stay constant by the Pythagorean theorem. A uniform rotation would then give each rim light constant 3D speed. Under tilted spin plus precession that speed varies. A fixed orthographic shadow therefore cannot reproduce the full marked ring for nonzero spin, precession and tilt in this model.</p>
+<h3>Further reading</h3>
+<p><a href="https://mathworld.wolfram.com/EulerParameters.html" target="_blank" rel="noopener">Euler parameters, equations 11–14</a> · <a href="https://eater.net/quaternions" target="_blank" rel="noopener">Visualizing quaternions</a> · <a href="https://ascyt.itch.io/4d-sim" target="_blank" rel="noopener">4D Simulation</a></p>
+</dialog>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const tau = 2*Math.PI, deg = Math.PI/180;
+const {sin,cos,hypot,abs} = Math;
+const teal = "#61e6d6", gold = "#ffbc6b", blue = "#95b2ff";
+const presets = {steady:[72,24,32],equal:[48,48,38],opposite:[48,-48,38],simple:[72,0,0]};
+const scene = byId("scene"), ctx = scene.getContext("2d");
+const inputs = ["spin","pre","tilt"].map(byId);
+let spin,pre,tilt,rateA,rateB,duration;
+let mode = "linked", time = 0, playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let follow="manual", originalTrail, cycle;
+const article=document.querySelector("article");
+const linked=()=>mode==="linked";
+const fiveD=()=>mode==="five";
+const sixD=()=>mode==="six";
+const spatial=()=>fiveD() || sixD();
+const splitView=()=>linked() || spatial();
+const paneNames={linked:["ship","path"],five:["wv","xyz"],six:["uvw","projection"]};
+const flatRing=()=>byId("shape").value==="ring";
+const following=()=>linked() && follow!=="none";
+const manual=()=>linked() && follow==="manual";
+const observerInputs=["obsA","obsB","obsTilt"].map(byId);
+const observerColor="#c4a2ff";
+let observerA,observerB,observerTilt,observerPre,observerSpin;
+let verticalDifference,shipTransverse,observerTransverse,stationary;
+const projections={path:"XZW",shadow:"XYZ"};
+let dimensions,locked,trail,drag;
+let width,height,scale,centerX,centerY,pixelRatio,canvasWidth;
+const origin = [0,0,0], vertical = [0,0,1];
+function rotateZ([x,y,z],angle){
+  return [x*cos(angle)-y*sin(angle),x*sin(angle)+y*cos(angle),z];
+}
+function rotateX([x,y,z],angle){
+  return [x,y*cos(angle)-z*sin(angle),y*sin(angle)+z*cos(angle)];
+}
+function spinAndWobble(point,t,spinRate,wobbleRate,axisTilt){
+  return rotateZ(rotateX(rotateZ(point,spinRate*t*deg),axisTilt),wobbleRate*t*deg);
+}
+function reference(point,t){
+  return spinAndWobble(point,t,spin,pre,tilt);
+}
+// Quaternion coordinates ordered X,Y,Z,W, with W the scalar.
+function planeRotation(t,aRate,bRate,angle){
+  const a = aRate*t*deg, b = bRate*t*deg;
+  return [sin(angle/2)*cos(b),sin(angle/2)*sin(b),cos(angle/2)*sin(a),cos(angle/2)*cos(a)];
+}
+function orientation(t){
+  return planeRotation(t,rateA,rateB,tilt);
+}
+function observerOrientation(t){
+  return planeRotation(t,observerA,observerB,observerTilt);
+}
+// For unit quaternions the inverse is the conjugate. Express the
+// ship's attitude in the observer's axes by left multiplication.
+function relativeQuaternion([x,y,z,w],[a,b,c,d]){
+  return [
+    w*a-x*d-y*c+z*b,
+    w*b-y*d-z*a+x*c,
+    w*c-z*d-x*b+y*a,
+    w*d+x*a+y*b+z*c
+  ];
+}
+function relativeSpeed(t){
+  const shipPhase=pre*t*deg, observerPhase=observerPre*t*deg;
+  return hypot(verticalDifference,
+    shipTransverse*sin(shipPhase)-observerTransverse*sin(observerPhase),
+    shipTransverse*cos(shipPhase)-observerTransverse*cos(observerPhase));
+}
+function configureObserver(){
+  [observerA,observerB,observerTilt]=observerInputs.map(input=>Number(input.value));
+  observerTilt*=deg;
+  observerPre=observerA+observerB;
+  observerSpin=observerA-observerB;
+  // Angular velocity is precession about world Z plus spin along the tilted axis.
+  verticalDifference=pre+spin*cos(tilt)-observerPre-observerSpin*cos(observerTilt);
+  shipTransverse=spin*sin(tilt);
+  observerTransverse=observerSpin*sin(observerTilt);
+  // Nonzero transverse components must also turn at the same rate.
+  stationary=relativeSpeed(0)<1e-9 && (pre===observerPre || abs(shipTransverse)<1e-9);
+  for(const input of observerInputs){
+    const value=input.id==="obsTilt"?input.value+"°":rate(Number(input.value));
+    setText(input.id+"Out",value);
+    input.setAttribute("aria-valuetext",value);
+    fill(input);
+  }
+}
+function inRotatingFrame([x,y,z,w],t,wobbleOnly=false){
+  const a=(wobbleOnly ? pre/2 : rateA)*t*deg;
+  const b=(wobbleOnly ? pre/2 : rateB)*t*deg;
+  return [x*cos(b)+y*sin(b),y*cos(b)-x*sin(b),z*cos(a)-w*sin(a),w*cos(a)+z*sin(a)];
+}
+function observed(t){
+  const q=orientation(t);
+  if(manual())return relativeQuaternion(observerOrientation(t),q);
+  return following()?inRotatingFrame(q,t,follow==="wobble"):q;
+}
+function quaternionFrame(t,point=orientation(t)){
+  const [x,y,z,w] = point;
+  return [
+    [1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y)],
+    [2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x)],
+    [2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y)]
+  ];
+}
+function transform([a,b,c],[x,y,z]){
+  return [a[0]*x+b[0]*y+c[0]*z,a[1]*x+b[1]*y+c[1]*z,a[2]*x+b[2]*y+c[2]*z];
+}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function inverse(frame,point){return frame.map(v=>dot(v,point))}
+function shadow(point,t){
+  const [x,y,z] = rotateZ(rotateX(point,tilt),spin*t*deg);
+  return [x,y,z*cos(pre*t*deg),z*sin(pre*t*deg)];
+}
+function project(point){return dimensions.map(i=>point[i])}
+function polar(angle,r=1,z=0){return [r*cos(angle),r*sin(angle),z]}
+function samples(count,fn){return Array.from({length:count+1},(_,i)=>fn(i/count))}
+const rim = samples(64,u=>polar(tau*u)).slice(0,64);
+function errorAt(t,frame,useShadow){
+  let error = 0;
+  for(const p of rim){
+    const a = reference(p,t), b = useShadow ? shadow(p,t) : transform(frame,p);
+    error = Math.max(error,hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]));
+  }
+  return error*100;
+}
+function gcd(a,b){return b ? gcd(b,a%b) : a}
+function setText(id,text){
+  const el = byId(id);
+  if(el.textContent!==text) el.textContent=text;
+}
+function fill(input){
+  input.style.setProperty("--fill",100*(input.value-input.min)/(input.max-input.min)+"%");
+}
+function rate(v){return (v<0?"−":"")+abs(v)+"°/s"}
+function planeControl(id,value,otherRate){
+  const slider=byId(id);
+  slider.hidden=!linked();
+  const limit=120-abs(otherRate);
+  slider.disabled=limit===0;
+  slider.min=-limit;slider.max=limit;slider.value=value;
+  slider.setAttribute("aria-valuetext",rate(value));
+  if(limit)fill(slider);
+  else slider.style.setProperty("--fill","50%");
+}
+function legend(items){
+  const icons=items.map(([color,label,dashed])=>
+    '<span><i class="'+(dashed?'dash':'dot')+'" style="color:'+color+'"></i>'+label+'</span>');
+  byId("legend").innerHTML=splitView()?
+    '<div>'+icons.slice(0,2).join("")+'</div><div>'+icons.slice(2).join("")+'</div>':icons.join("");
+}
+function configure(){
+  article.classList.toggle("linked",splitView());
+  article.classList.toggle("manual",manual());
+  article.classList.toggle("spatial",spatial());
+  article.classList.toggle("cubeExperiment",sixD());
+  byId("cubeObserver").hidden=!sixD();
+  byId("regularControls").hidden=spatial();
+  byId("fiveControls").hidden=!fiveD();
+  byId("sixControls").hidden=!sixD();
+  byId("shape").hidden=spatial();
+  byId("manual").hidden=!manual();
+  byId("observer").hidden=!linked();
+  byId("pair").hidden=!splitView();
+  byId("projection").hidden=mode==="ship" || spatial();
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));
+  if(fiveD()){
+    configureFive();
+    return;
+  }
+  if(sixD()){
+    configureSix();
+    return;
+  }
+  const object=flatRing()?"Ring":"Ship";
+  setText("motionTitle",object+" motion");
+  setText("objectTitle",flatRing()?"Flat ring":"3D ship");
+  [spin,pre,tilt] = inputs.map(input=>Number(input.value));
+  tilt *= deg;
+  rateA = (pre+spin)/2;
+  rateB = (pre-spin)/2;
+  const common = gcd(abs(rateA),abs(rateB));
+  cycle = common ? 360/common : 12;
+  // Cover a full quaternion period even after stripping the precession.
+  duration = linked() && common ? 720/gcd(abs(spin),abs(pre)) : cycle;
+  // All selectable plane rates are multiples of 3°/s. Keep the same
+  // 120-second loop across edits so neither marker jumps at the seam.
+  if(manual())duration=120;
+  if(time>duration)time%=duration;
+  byId("time").max=duration;
+  for(const input of inputs)fill(input);
+  setText("spinOut",rate(spin));setText("preOut",rate(pre));setText("tiltOut",inputs[2].value+"°");
+  locked = mode==="ship" && byId("lock").checked;
+  const shadowMode = mode==="shadow", pathMode = mode==="path";
+  const axes = projections[linked()?"path":mode] || "XYZ";
+  setText("planes",manual()?object+" rotation in 4D":"4D rotation");
+  updatePathTitle();
+  for(const button of document.querySelectorAll("[data-follow]")){
+    button.setAttribute("aria-pressed",button.dataset.follow===follow);
+  }
+  planeControl("changeA",rateA,rateB);
+  planeControl("changeB",rateB,rateA);
+  byId("projection").value=axes;
+  dimensions = Array.from(axes,axis=>"XYZW".indexOf(axis));
+  byId("lockrow").hidden=mode!=="ship";
+  byId("undorow").hidden=!pathMode;
+  setText("planeA",shadowMode?"ZW plane":"WZ plane");
+  setText("rateA",rate(shadowMode?pre:rateA));
+  setText("rateB",rate(shadowMode?spin:rateB));
+  const active = shadowMode ? Number(!!pre)+Number(!!spin) : Number(!!rateA)+Number(!!rateB);
+  setText("type",["Stationary","Single plane","Double rotation"][active]);
+  let insight = "The two rates are half the sum and half the difference of wobble and spin.";
+  if(!active) insight="Both rates are zero. Adjust spin or wobble to start the motion.";
+  else if(shadowMode) insight="Each ship point rotates in XY at the spin rate and ZW at the wobble rate.";
+  else if(rateB===0) insight="Equal rates cancel in XY. One rotating plane describes the entire orientation.";
+  else if(!rateA) insight="Opposite rates cancel in WZ. Only the XY coordinates rotate.";
+  else if(!tilt) insight="At zero tilt the XY radius is zero. Only the WZ circle contributes to the motion.";
+  setText("insight",insight);
+  if(manual()){
+    configureObserver();
+    legend([[gold,"Rim light"],[teal,"Spin axis"],[gold,object],[observerColor,"Observer"]]);
+    originalTrail=samples(1200,u=>project(orientation(u*cycle)));
+    setText("metric","Relative speed");
+    let hint="Adjust the violet sliders until the ship holds still. The two points show the ship and observer in the same 4D frame.";
+    if(!observerTilt)hint="Start with observer tilt. At zero tilt, the XY slider has no effect. Tune both rates to hold the ship still.";
+    if(stationary)hint="At rest. The ship holds its orientation relative to you while the clock runs.";
+    setText("description",hint);
+  }else if(linked()){
+    const items=[[gold,"Rim light"],[teal,"Spin axis"],[gold,"Orientation"]];
+    if(following())items.push(["#c4d2f5","Original path",true]);
+    legend(items);
+    const rest=follow==="both" || (follow==="wobble" ? !spin : !rateA && (!tilt || !rateB));
+    const motion=rest?"At rest":follow==="wobble" || !pre || !tilt?"Spin only":!spin?"Wobble only":"Spin + wobble";
+    setText("metric","Observer sees");
+    setText("measure",motion);
+    byId("measure").style.color=teal;
+    const explanation={
+      none:"Change either a 3D rate or a 4D dial slider. The right dot tracks the orientation of the whole ship.",
+      wobble:"The observer follows the tilted axis. The solid dot shows the remaining spin. The hollow dot tracks the original motion.",
+      both:"The ship and solid dot stay fixed. During playback, the stars and hollow dot show the original motion."
+    };
+    let detail=explanation[follow];
+    if(!spin && !pre)detail="Both rates are zero. Set a rate to see how the observer changes the motion.";
+    else if(rest && follow==="none")detail="At zero tilt, equal and opposite rates cancel around the same axis.";
+    else if(!spin && follow==="wobble")detail="With zero spin, following the wobble cancels all motion.";
+    setText("description",detail);
+    originalTrail=samples(1200,u=>project(orientation(u*cycle)));
+    trail=follow==="wobble" && spin ? samples(360,u=>project(observed(u*720/abs(spin)))) : originalTrail;
+  }else if(pathMode){
+    const undo=byId("undo").checked;
+    legend([[gold,undo?"Fixed orientation":"Orientation"],[teal,undo?"Original path":"Projected path",undo]]);
+    setText("metric",undo?"4D drift":"Hidden coordinate");
+    let detail="The dot encodes the entire ship orientation. Switch coordinates to see other views of the same path.";
+    if(rateB===0 && rateA) detail="W and Z trace a circle. Choose XZW to see both, or XYZ to see the motion collapse to a line.";
+    if(rateA===0 && rateB && tilt) detail="X and Y trace a circle. Choose XYZ to see both, or XZW to see the motion collapse to a line.";
+    if(undo)detail="The inverse 4D rotation holds the dot at its start. Drift measures distance from that point in all four coordinates.";
+    setText("description",detail);
+    trail=samples(1440,u=>project(orientation(u*duration)));
+  }else if(shadowMode){
+    const xyz=axes==="XYZ";
+    legend(xyz?[[gold,"Shadow light"],["#dfebff","3D target",true]]:[[gold,"Shadow light"],[teal,"Projected rim",true]]);
+    setText("metric","XYZ rim error");
+    setText("description",xyz?"The dashed ring is the target. The error tracks the largest point mismatch as a percentage of the radius.":"This view drops "+ "XYZW".replace(new RegExp("["+axes+"]","g"),"")+". The error still compares the XYZ shadow to the 3D target.");
+  }else{
+    legend([[gold,"Rim light"],[teal,"Spin axis"],["#b6c5dd","World axis",true]]);
+    setText("metric","3D rim error");
+    setText("description",locked?"The observer follows the orientation. The ship stays still while the world moves around it.":"The ship uses the 4D orientation. Each frame checks 64 rim points against the original 3D motion.");
+  }
+  byId("lockrow").firstChild.textContent="Rotate with "+object.toLowerCase();
+  if(flatRing()){
+    for(const id of ["description","insight"])setText(id,byId(id).textContent.replaceAll("ship","ring"));
+  }
+  render();
+}
+function initialCamera(name){
+  if(name==="uvw" || name==="projection")return {yaw:-.83,elevation:.67,zoom:1};
+  if(name==="wv")return {yaw:0,elevation:Math.PI/2,zoom:1};
+  if(name==="xyz")return {yaw:-.46,elevation:1.04,zoom:1};
+  return {yaw:-1.25,elevation:.73,zoom:1};
+}
+const cameras={};
+for(const name of [...Object.values(paneNames).flat(),"shadow"])cameras[name]=initialCamera(name);
+let currentCamera=cameras.ship, focusedPane="ship";
+function cameraHome(){
+  for(const key of Object.keys(cameras))cameras[key]=initialCamera(key);
+  focusedPane=splitView()?paneNames[mode][0]:mode;
+}
+function camera([x,y,z]){
+  const {yaw,elevation}=currentCamera;
+  const side=cos(yaw)*x-sin(yaw)*y;
+  const along=sin(yaw)*x+cos(yaw)*y;
+  return [centerX+scale*side,centerY-scale*(along*sin(elevation)+z*cos(elevation)),z*sin(elevation)-along*cos(elevation)];
+}
+function updatePathTitle(){
+  if(spatial())return;
+  setText("pathTitle",manual() && innerWidth>535?"4D orientations":"4D path");
+}
+function resize(){
+  updatePathTitle();
+  canvasWidth=scene.clientWidth;height=scene.clientHeight;
+  pixelRatio=Math.min(devicePixelRatio,2);
+  scene.width=Math.round(canvasWidth*pixelRatio);scene.height=Math.round(height*pixelRatio);
+  ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  render();
+}
+
+// The habitat is built from annular sectors and radial beams in local space.
+const faces=[];
+function face(vertices,color,lit=false,base=null){
+  const [a,b,c]=vertices;
+  const u=b.map((n,i)=>n-a[i]),v=c.map((n,i)=>n-a[i]);
+  const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const len=hypot(...normal);
+  if(len<=1e-9)return;
+  const polygon={vertices,color,normal:normal.map(n=>n/len),lit,base};
+  faces.push(polygon);
+  return polygon;
+}
+function sector(start,end,inner,outer,z0,z1,color){
+  const points=z=>[polar(start,inner,z),polar(start,outer,z),polar(end,outer,z),polar(end,inner,z)];
+  const top=points(z1),bottom=points(z0);
+  const upper=face(top,color),lower=face(bottom,color);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    face([bottom[i],bottom[j],top[j],top[i]],color);
+  }
+  return {upper,lower};
+}
+function strip(a,b,r0,r1,z,color,lit=false,base=null){
+  face([polar(a,r0,z),polar(a,r1,z),polar(b,r1,z),polar(b,r0,z)],color,lit,base);
+}
+function beam(angle,r0,r1,offset,w,h,color){
+  const p=(x,y,z)=>rotateZ([x,y+offset,z],angle);
+  const points=z=>[p(r0,-w,z),p(r1,-w,z),p(r1,w,z),p(r0,w,z)];
+  const top=points(h),bottom=points(-h);
+  face(top,color);face(bottom,color);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    face([bottom[i],bottom[j],top[j],top[i]],color);
+  }
+}
+const white=[205,220,231],slate=[84,105,128],steel=[133,157,177],navy=[26,43,63],ice=[109,237,249],orange=[255,157,64];
+for(let i=0;i<18;i++){
+  const angle=i*tau/18,half=tau/36,accent=i%6===0;
+  const a=angle-half+.023,b=angle+half-.023;
+  sector(angle-half,angle+half,.862,.968,-.046,.046,slate);
+  const panel=sector(a,b,.807,1.005,-.074,.074,i%3===1?steel:white);
+  sector(a+.026,b-.026,.786,.81,-.049,.049,navy);
+  sector(a+.018,b-.018,1.004,1.029,-.038,.038,navy);
+  for(let j=0;j<6;j++){
+    const start=a+.03+j*.04;
+    face([polar(start,1.031,-.011),polar(start+.024,1.031,-.011),polar(start+.024,1.031,.011),polar(start,1.031,.011)],j%3===0?slate:ice,true);
+  }
+  for(const sign of [-1,1]){
+    const base=sign>0?panel.upper:panel.lower;
+    const plate=(from,to,inner,outer,color,lit)=>strip(from,to,inner,outer,sign*.074,color,lit,base);
+    plate(a+.008,b-.008,.836,.861,slate);
+    plate(a+.01,b-.01,.958,.976,accent?orange:steel);
+    plate(a+.033,b-.033,.876,.945,accent?orange:navy);
+    for(let j=0;j<4;j++){
+      const start=a+.05+j*.052;
+      plate(start,start+.009,.877,.944,accent?white:slate);
+    }
+    plate(a+.006,a+.018,.86,.955,slate);
+    plate(b-.018,b-.006,.86,.955,slate);
+    plate(angle-.071,angle+.071,.837,.849,ice,true);
+  }
+  sector(angle+half-.015,angle+half+.015,.841,.99,-.056,.056,navy);
+  if(i%3===0){
+    beam(angle,.1,.81,0,.037,.02,navy);
+    for(const sign of [-1,1])beam(angle,.144,.822,sign*.033,.009,.027,steel);
+    beam(angle,.2,.275,0,.056,.041,white);
+    beam(angle,.65,.79,0,.06,.04,slate);
+    beam(angle,.712,.736,0,.063,.046,accent?orange:white);
+  }
+}
+for(let i=0;i<24;i++){
+  const a=i*tau/24,b=(i+1)*tau/24;
+  sector(a,b,.012,.163,-.093,.093,steel);
+  sector(a,b,.012,.127,-.127,.127,white);
+  for(const sign of [-1,1]){
+    strip(a,b,0,.097,sign*.13,navy);
+    strip(a,b,.067,.079,sign*.133,ice,true);
+    strip(a,b,.001,.047,sign*.135,slate);
+  }
+}
+function trace(points,color,weight=1,dashes=[],closed=false){
+  if(!points.length)return;
+  ctx.beginPath();ctx.setLineDash(dashes);
+  ctx.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+  if(closed)ctx.closePath();
+  ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();ctx.setLineDash([]);
+}
+function bead([x,y],color,r,halo=true){
+  if(halo){
+    const grad=ctx.createRadialGradient(x,y,0,x,y,r*4);
+    grad.addColorStop(0,color+"a0");grad.addColorStop(1,color+"00");
+    ctx.fillStyle=grad;ctx.fillRect(x-r*4,y-r*4,r*8,r*8);
+  }
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
+  if(halo){
+    ctx.fillStyle="#fff7ea";ctx.beginPath();ctx.arc(x,y,r*.49,0,tau);ctx.fill();
+  }
+}
+function drawShip(frame){
+  const light=[-.37,.54,.756];
+  const polygons=faces.map(polygon=>{
+    const {vertices,color,normal,lit,base}=polygon;
+    const points=vertices.map(v=>camera(locked?v:transform(frame,v)));
+    // Keep paint and windows attached to their parent surface during depth sorting.
+    const depth=base?base.depth:points.reduce((sum,p)=>sum+p[2],0)/points.length;
+    polygon.depth=depth;
+    const n=locked?normal:transform(frame,normal);
+    const direction=camera(n)[2]<0?-1:1;
+    const brightness=lit?1:.48+.63*Math.max(0,direction*dot(light,n))+.13*abs(camera(n)[2]);
+    return {points,depth,color,brightness};
+  });
+  polygons.sort((a,b)=>a.depth-b.depth);
+  ctx.lineJoin="round";
+  for(const {points,color,brightness} of polygons){
+    const shade="rgb("+color.map(c=>Math.round(c*brightness)).join(",")+")";
+    ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+    ctx.closePath();ctx.fillStyle=shade;ctx.fill();
+    ctx.strokeStyle="#06121e66";ctx.lineWidth=.52;ctx.stroke();
+  }
+}
+let seed=5377;
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+const stars=Array.from({length:1550},()=>{
+  const z=random()*2-1;
+  return {position:polar(random()*tau,Math.sqrt(1-z*z),z),size:.25+random()**4*.95,alpha:.15+random()*.6};
+});
+function sky(world){
+  const radius=hypot(width,height)*.55;
+  ctx.fillStyle="#c2ddff";
+  for(const star of stars){
+    const [x,y,d]=camera(world(star.position));
+    if(d<0)continue;
+    const sx=centerX+(x-centerX)*radius/scale,sy=centerY+(y-centerY)*radius/scale;
+    ctx.globalAlpha=star.alpha;
+    ctx.beginPath();ctx.arc(sx,sy,star.size,0,tau);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function axis(point,color,label){
+  const p=camera(point);
+  const neg=camera(point.map(v=>-v));
+  trace([neg,p],color+"77",1,[4,6]);
+  if(label){
+    ctx.fillStyle=color;ctx.font="12px Consolas, monospace";ctx.textAlign="center";
+    ctx.fillText(label,p[0]+9,p[1]-5);
+  }
+}
+function track(fn,seconds,color){
+  const steps=76;
+  const pts=samples(steps,u=>camera(fn(time-seconds*(1-u))));
+  for(let i=1;i<=steps;i++){
+    const strength=i/steps;
+    ctx.globalAlpha=strength*.96;
+    trace([pts[i-1],pts[i]],color,1+strength*1.6);
+  }
+  ctx.globalAlpha=1;
+  bead(pts[steps],color,5.4);
+}
+function plotShip(frame,world){
+  for(const r of [1.16,1.20]){
+    trace(samples(150,u=>camera(world(polar(u*tau,r)))),"#a2cef32c",1,r>1.17?[2,9]:[]);
+  }
+  axis(world([0,0,1.32]),"#c8dbf4","");
+  const normal=locked?vertical:frame[2];
+  const tip=normal.map(v=>1.16*v);
+  if(tilt>0){
+    const cone=samples(96,u=>camera(world(polar(u*tau,1.16*sin(tilt),1.16*cos(tilt)))));
+    trace(cone,teal+"69",1,[4,5]);
+  }
+  trace([camera(tip.map(v=>-v)),camera(origin)],teal+"7e",1,[4,4]);
+  if(flatRing())drawRing(p=>camera(locked?p:transform(frame,p)));
+  else drawShip(frame);
+  trace([camera(origin),camera(tip)],teal+"d0",1.7);
+  bead(camera(tip),teal,3.7);
+  if(locked)bead(camera(rim[0]),gold,5.4);
+  else if((following() && follow==="both") || (manual() && stationary))bead(camera(transform(frame,rim[0])),gold,5.4);
+  else track(t=>transform(quaternionFrame(t,observed(t)),rim[0]),Math.min(2.2,115/(abs(spin)+abs(pre)||1)),gold);
+}
+function plotManual(){
+  trace(originalTrail.map(camera),gold+"75",1.5);
+  const seconds=Math.min(3,130/Math.max(abs(observerA),abs(observerB),1));
+  const recent=samples(90,u=>camera(project(observerOrientation(time-seconds*(1-u)))));
+  trace(recent,observerColor+"b5",2.3,[4,4]);
+  track(t=>project(orientation(t)),Math.min(3,cycle*.14),gold);
+  const [x,y]=recent.at(-1);
+  // Keep both markers readable even when their projections coincide.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x,y,9,0,tau);
+  ctx.lineWidth=2.4;
+  ctx.shadowBlur=10;
+  ctx.shadowColor=observerColor;
+  ctx.strokeStyle=observerColor;
+  ctx.stroke();
+  ctx.restore();
+}
+function plotOther(){
+  for(let i=0;i<3;i++){
+    const end=[0,0,0];end[i]=1.2;
+    axis(end,"#b5c7e3",byId("projection").value[i]);
+  }
+  const circle=samples(120,u=>camera(polar(tau*u)));
+  trace(circle,"#7195c04d");
+  if(mode==="path" || linked()){
+    ctx.beginPath();ctx.arc(centerX,centerY,scale,0,tau);ctx.strokeStyle="#8fb8d933";ctx.stroke();
+    if(manual()){
+      plotManual();
+    }else if(following()){
+      trace(originalTrail.map(camera),"#c4d2f596",1.4,[5,6]);
+      const [x,y]=camera(project(orientation(time)));
+      ctx.beginPath();ctx.arc(x,y,6.5,0,tau);ctx.strokeStyle="#ecf4ff";ctx.lineWidth=1.8;ctx.stroke();
+      if(follow==="wobble" && spin){
+        trace(trail.map(camera),teal+"be",1.8);
+        track(t=>project(observed(t)),Math.min(3,duration*.14),gold);
+      }else bead(camera(project(observed(time))),gold,5.4);
+    }else if(!linked() && byId("undo").checked){
+      trace(trail.map(camera),teal+"be",1.8,[5,6]);
+      bead(camera(project(inRotatingFrame(orientation(time),time))),gold,5.4);
+    }else{
+      trace(trail.map(camera),teal+"be",1.8);
+      track(t=>project(orientation(t)),Math.min(3,duration*.14),gold);
+    }
+  }else{
+    if(byId("projection").value==="XYZ"){
+      trace(rim.map(p=>camera(reference(p,time))),"#dfebffbc",1.65,[6,6],true);
+      const [x,y]=camera(reference(rim[0],time));
+      ctx.beginPath();ctx.arc(x,y,6,0,tau);ctx.strokeStyle="#ffffff";ctx.lineWidth=1.6;ctx.stroke();
+    }
+    const toScreen=p=>camera(project(shadow(p,time)));
+    const ring=rim.map(toScreen);
+    trace(ring,"#60e6d538",11,[],true);trace(ring,teal,2,[],true);
+    for(let i=0;i<64;i+=4)bead(ring[i],teal,3,false);
+    for(let i=0;i<64;i+=8)trace([camera(origin),ring[i]],teal+"60");
+    track(t=>project(shadow(rim[0],t)),1.15,gold);
+  }
+}
+function dial(id,color,angle,radius){
+  const c=byId(id).getContext("2d");
+  c.clearRect(0,0,240,240);
+  c.save();c.translate(120,120);
+  c.beginPath();c.arc(0,0,105,0,tau);c.fillStyle="#0b131e";c.fill();
+  for(let i=0;i<36;i++){
+    c.rotate(tau/36);c.strokeStyle=i%9?"#37475d":"#7a90a9";c.lineWidth=i%9?2:3;
+    c.beginPath();c.moveTo(0,99);c.lineTo(0,110);c.stroke();
+  }
+  c.strokeStyle="#2c3b50";c.lineWidth=2;
+  c.beginPath();c.moveTo(-90,0);c.lineTo(90,0);c.moveTo(0,-90);c.lineTo(0,90);c.stroke();
+  const r=radius*87;
+  c.beginPath();c.arc(0,0,r,0,tau);c.fillStyle=color+"11";c.fill();c.strokeStyle=color+"97";c.lineWidth=3;c.stroke();
+  c.rotate(-angle);c.beginPath();c.moveTo(0,0);c.lineTo(r,0);c.lineWidth=4;c.strokeStyle=color;c.stroke();
+  c.beginPath();c.arc(r,0,9,0,tau);c.fillStyle=color;c.shadowColor=color;c.shadowBlur=15;c.fill();
+  c.restore();
+}
+
+// A marked annulus lives in a plane. The same drawing is used for
+// ordinary 3D attitudes and for both views of the five-dimensional ring.
+function drawRing(screen){
+  const at=(angle,radius=1)=>screen(polar(angle,radius));
+  const arc=(start,end,radius,count)=>samples(count,u=>at(start+u*(end-start),radius));
+  const ring=arc(0,tau,1,144);
+  const inner=arc(tau,0,.81,144);
+  trace(ring,teal+"28",7);
+  trace(ring.concat(inner),teal+"22",1,[],true);
+  ctx.fillStyle="#1f515e";
+  ctx.fill("evenodd");
+  trace(ring,teal,2);
+  trace(inner,"#66c7ce",1.4);
+  trace(arc(0,tau,.75,144),"#7ebbc683",1);
+  for(let i=0;i<48;i++){
+    const a=i*tau/48;
+    const major=i%4===0;
+    trace([at(a,major ? .83 : .91),at(a,.98)],major?"#cef9f9":"#80cccf99",major?1.9:1);
+  }
+  trace(arc(-.14,.14,.9,12),gold,5);
+  trace(arc(1.38,1.53,.9,8),observerColor,4);
+  trace([at(0,.89),at(0,0),at(1.46,.89)],"#bdebf580",1.2);
+  bead(at(1.46,.9),observerColor,3.4);
+  bead(at(0,0),"#bfe7f2",2.6,false);
+}
+
+const spaceAxes="XYZWV";
+const axisOptions=["XYZ","XYW","XYV","XZW","XZV","XWV","YZW","YZV","YWV","ZWV"];
+let visibleAxes,axisIndices,law,fiveRate,xyRadius,wvRadius;
+function resetFive(){
+  law="plane";
+  visibleAxes="XYZ";
+  byId("fiveTilt").value=45;
+  byId("fiveRate").value=72;
+}
+for(const label of axisOptions){
+  const button=document.createElement("button");
+  button.textContent=label;
+  button.onclick=()=>{visibleAxes=label;configureFive()};
+  byId("axisChoices").append(button);
+}
+for(const button of document.querySelectorAll("[data-law]")){
+  button.onclick=()=>{law=button.dataset.law;configureFive()};
+}
+byId("fiveTilt").oninput=byId("fiveRate").oninput=configureFive;
+
+function ringPoint5([x,y],t){
+  const phase=fiveRate*deg*t;
+  const u=x*cos(phase)-y*sin(phase);
+  const v=x*sin(phase)+y*cos(phase);
+  const spinInPlace=law==="spin";
+  return [
+    xyRadius*(spinInPlace?u:x),xyRadius*(spinInPlace?v:y),0,
+    wvRadius*u,wvRadius*v
+  ];
+}
+function ringProjection(point,t,left){
+  const coordinates=ringPoint5(point,t);
+  if(left)return [coordinates[3],coordinates[4],0];
+  return axisIndices.map(i=>coordinates[i]);
+}
+// The Gram matrix of the projected basis gives the squared semiaxes
+// before the viewer's final camera projection onto the screen.
+function projectedShape(t){
+  const a=ringProjection([1,0],t,false);
+  const b=ringProjection([0,1],t,false);
+  const sum=dot(a,a)+dot(b,b);
+  const difference=hypot(dot(a,a)-dot(b,b),2*dot(a,b));
+  if(sum<1e-12)return "Point";
+  if(sum-difference<1e-12)return "Line";
+  if(difference<1e-12)return "Circle";
+  return "Ellipse";
+}
+function configureFive(){
+  const tiltDegrees=Number(byId("fiveTilt").value);
+  xyRadius=sin(tiltDegrees*deg);
+  wvRadius=tiltDegrees===90?0:cos(tiltDegrees*deg);
+  fiveRate=Number(byId("fiveRate").value);
+  duration=60;
+  if(time>duration)time%=duration;
+  byId("time").max=duration;
+  axisIndices=Array.from(visibleAxes,axis=>spaceAxes.indexOf(axis));
+  for(const button of byId("axisChoices").children){
+    button.setAttribute("aria-pressed",button.textContent===visibleAxes);
+  }
+  for(const button of document.querySelectorAll("[data-law]")){
+    button.setAttribute("aria-pressed",button.dataset.law===law);
+  }
+  setText("fiveRateOut",rate(fiveRate));
+  setText("fiveTiltOut",tiltDegrees+"°");
+  fill(byId("fiveRate"));fill(byId("fiveTilt"));
+  setText("objectTitle","WV view");
+  setText("pathTitle",visibleAxes+" view");
+  setText("lawText",law==="spin"?
+    "The ring stays in one plane. Every marker travels around the same circle.":
+    "The ring’s plane turns through 5D. Its X and Y coordinates stay fixed while W and V rotate.");
+  const dropped=Array.from(spaceAxes).filter(axis=>!visibleAxes.includes(axis));
+  setText("hiddenAxes","The right view hides "+dropped.join(" and ")+". Both views track the same two rim markers.");
+  const showXY=xyRadius>0 && /[XY]/.test(visibleAxes);
+  const showWV=wvRadius>0 && /[WV]/.test(visibleAxes);
+  const moving=!!fiveRate && (showWV || (law==="spin" && showXY));
+  const collapsed=!showXY && !showWV;
+  const status=collapsed?"Point only":moving?"Moving":"Stationary";
+  byId("objectTitle").dataset.subtitle=!wvRadius?"Point only":fiveRate?"Moving":"Stationary";
+  byId("pathTitle").dataset.subtitle=status;
+  setText("markerMotion",status);
+  byId("markerMotion").style.color=moving?gold:teal;
+  let reason="The markers move even when the outline looks unchanged.";
+  if(collapsed)reason="Every point lands at the center. The projection hides the entire ring along with its motion.";
+  else if(!fiveRate)reason="The rotation rate is zero. Raise it to test the projection.";
+  else if(!wvRadius && law==="plane")reason="The ring lies entirely in XY. A rotation in WV leaves every point fixed in 5D.";
+  else if(!moving)reason="This projection hides both rotating coordinates. The visible ring stays still while the same markers move in WV.";
+  else if(law==="spin")reason="Each marker visits the whole ring. Hiding its entire motion would collapse the ring to a point.";
+  else if(showWV)reason="At least one rotating coordinate is visible. Choose XYZ to hide both W and V.";
+  setText("fiveReason",reason);
+  legend([[gold,"Rim marker"],[observerColor,"Second marker"]]);
+  render();
+}
+function drawSpatialAxes(labels){
+  for(let i=0;i<labels.length;i++){
+    const end=[0,0,0];
+    end[i]=1.12;
+    axis(end,"#abc8dd","");
+  }
+}
+function drawFive(left){
+  const labels=left?"WV":visibleAxes;
+  drawSpatialAxes(labels);
+  const pointAt=(point,t)=>ringProjection(point,t,left);
+  const shape=left?(wvRadius?"Circle":"Point"):projectedShape(time);
+  if(!left)setText("projectedShape",shape);
+  if(shape==="Point"){
+    bead(camera(origin),observerColor,7);
+    bead(camera(origin),gold,4);
+  }else{
+    drawRing(p=>camera(pointAt(p,time)));
+    track(t=>pointAt(rim[0],t),Math.min(3,90/(abs(fiveRate)||1)),gold);
+  }
+  labelSpatialAxes(labels);
+}
+function labelSpatialAxes(labels){
+  ctx.save();
+  ctx.font="12px Consolas, monospace";
+  ctx.textAlign="center";
+  ctx.lineWidth=3;
+  ctx.strokeStyle="#0b1420";
+  ctx.fillStyle="#b9cfe6";
+  for(let i=0;i<labels.length;i++){
+    const end=[0,0,0];
+    end[i]=1.12;
+    const [x,y]=camera(end);
+    const labelX=Math.min(centerX+width/2-8,x+8);
+    ctx.strokeText(labels[i],labelX,y-4);
+    ctx.fillText(labels[i],labelX,y-4);
+  }
+  ctx.restore();
+}
+
+const cubeAxes="XYZUVW";
+const cubeInputs=["cubeSpin","cubePre","cubeTilt"].map(byId);
+const cubeChoices=["XYZ","XYU","XYV","XYW","XZU","XZV","XZW","XUV","XUW","XVW",
+                   "YZU","YZV","YZW","YUV","YUW","YVW","ZUV","ZUW","ZVW","UVW"];
+const uvwIndices=[3,4,5];
+const halfEdge=.8;
+// Each bit selects one end of an edge along a local cube axis.
+const cubeCorners=Array.from({length:8},(_,i)=>[1,2,4].map(bit=>i&bit?halfEdge:-halfEdge));
+const cubeFaces=[
+  [0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6],[0,1,3,2],[4,5,7,6]
+];
+let cubeSpin,cubeWobble,cubeTilt,cubeSelection,cubeIndices;
+let worldMoves,movingCoordinates,observerMode,observerRotations;
+const trackingInputs=["trackSpin","trackPre","trackTilt"].map(byId);
+const planes=[];
+for(let i=0;i<cubeAxes.length;i++){
+  for(let j=i+1;j<cubeAxes.length;j++){
+    const name=cubeAxes[i]+cubeAxes[j];
+    const option=new Option(name,name);
+    byId("extraPlane").add(option);
+    planes.push({i,j,name,option,speed:0});
+  }
+}
+function clearObserver(){
+  observerMode="manual";
+  for(const input of trackingInputs)input.value=0;
+  for(const plane of planes)plane.speed=0;
+  byId("extraPlane").value="XU";
+}
+function resetSix(){
+  cubeSelection="UVW";
+  for(const input of cubeInputs)input.value=input.defaultValue;
+  clearObserver();
+}
+for(const axes of cubeChoices){
+  const button=document.createElement("button");
+  button.textContent=axes;
+  button.onclick=()=>{
+    cubeSelection=axes;
+    updateCubeSelection();
+    render();
+  };
+  byId("cubeAxes").append(button);
+}
+for(const input of [...cubeInputs,...trackingInputs])input.oninput=configureSix;
+for(const button of document.querySelectorAll("[data-frame]")){
+  button.onclick=()=>{
+    observerMode=button.dataset.frame;
+    configureSix();
+  };
+}
+byId("zeroObserver").onclick=()=>{
+  clearObserver();
+  configureSix();
+};
+function selectedPlane(){
+  return planes[byId("extraPlane").selectedIndex];
+}
+function showPlaneRate(){
+  const slider=byId("extraRate");
+  slider.value=selectedPlane().speed;
+  showSixInput(slider);
+}
+byId("extraPlane").onchange=showPlaneRate;
+byId("extraRate").oninput=e=>{
+  selectedPlane().speed=Number(e.target.value);
+  configureSix();
+};
+
+function cubePoint6(point,t){
+  const rotating=spinAndWobble(point,t,cubeSpin,cubeWobble,cubeTilt);
+  return [...point,...rotating].map(value=>value*Math.SQRT1_2);
+}
+
+// Apply inverse coordinate-plane rotations before dropping any dimensions.
+// The first three operations undo Ruv(wobble) Rvw(tilt) Ruv(spin).
+function observedCubePoint(point,t){
+  const coords=cubePoint6(point,t);
+  for(const {i,j,speed,angle} of observerRotations){
+    const theta=(speed*t+angle)*deg;
+    const a=coords[i],b=coords[j];
+    coords[i]=a*cos(theta)+b*sin(theta);
+    coords[j]=b*cos(theta)-a*sin(theta);
+  }
+  return coords;
+}
+function cubeProjection(point,t,indices,left=false){
+  const six=left?cubePoint6(point,t):observedCubePoint(point,t);
+  return indices.map(index=>six[index]);
+}
+function analyzeCycle(){
+  const moving=Array(6).fill(false);
+  const initial=cubeCorners.map(point=>observedCubePoint(point,0));
+  // Products of sines and cosines have no harmonic higher than the
+  // sum of their individual frequencies. Sample above twice this bound.
+  const rates=[cubeSpin,cubeWobble,...observerRotations.map(r=>r.speed)];
+  const common=rates.reduce((divisor,speed)=>gcd(divisor,abs(speed)),0);
+  duration=common?360/common:12;
+  const bandwidth=rates.reduce((sum,speed)=>sum+abs(speed),0);
+  const samplesPerCycle=common?2*bandwidth/common+1:1;
+  for(let phase=1;phase<samplesPerCycle;phase++){
+    const t=duration*phase/samplesPerCycle;
+    cubeCorners.forEach((point,i)=>{
+      const current=observedCubePoint(point,t);
+      for(let j=0;j<6;j++){
+        if(abs(current[j]-initial[i][j])>1e-9)moving[j]=true;
+      }
+    });
+  }
+  return moving;
+}
+function cubeSpeed(t){
+  const step=1e-5;
+  let total=0;
+  for(const point of cubeCorners){
+    const before=observedCubePoint(point,t-step);
+    const after=observedCubePoint(point,t+step);
+    for(let i=0;i<6;i++)total+=(after[i]-before[i])**2;
+  }
+  const radius=halfEdge*Math.sqrt(3);
+  return Math.sqrt(total/cubeCorners.length)/(2*step*radius);
+}
+function showSixInput(input){
+  const value=input.id.endsWith("Tilt")?input.value+"°":rate(Number(input.value));
+  setText(input.id+"Out",value);
+  input.setAttribute("aria-valuetext",value);
+  fill(input);
+}
+function configureObserverSix(){
+  const fixed=observerMode==="fixed";
+  const showPlanes=observerMode==="planes";
+  for(const button of document.querySelectorAll("[data-frame]")){
+    button.setAttribute("aria-pressed",button.dataset.frame===observerMode);
+  }
+  byId("cubeTracking").hidden=showPlanes;
+  byId("extraRotations").hidden=!showPlanes;
+  for(const input of trackingInputs){
+    input.disabled=fixed;
+    showSixInput(input);
+  }
+  const active=planes.filter(plane=>plane.speed!==0);
+  for(const plane of planes){
+    plane.option.textContent=plane.name+(plane.speed?"  "+rate(plane.speed):"");
+  }
+  showPlaneRate();
+  setText("planeTab",active.length?"Planes ("+active.length+")":"Planes");
+  const [spinRate,wobbleRate,tiltDegrees]=trackingInputs.map(input=>Number(input.value));
+  observerRotations=fixed?[]:[
+    {i:3,j:4,speed:wobbleRate,angle:0},
+    {i:4,j:5,speed:0,angle:tiltDegrees},
+    {i:3,j:4,speed:spinRate,angle:0},
+    ...active.map(({i,j,speed})=>({i,j,speed,angle:0}))
+  ].filter(rotation=>rotation.speed || rotation.angle);
+}
+function configureSix(){
+  cubeSpin=Number(byId("cubeSpin").value);
+  cubeWobble=Number(byId("cubePre").value);
+  cubeTilt=Number(byId("cubeTilt").value)*deg;
+  for(const input of cubeInputs)showSixInput(input);
+  configureObserverSix();
+  worldMoves=cubeTilt===0?cubeSpin+cubeWobble!==0:cubeSpin!==0 || cubeWobble!==0;
+  movingCoordinates=analyzeCycle();
+  if(time>duration)time%=duration;
+  byId("time").max=duration;
+  setText("objectTitle","World · UVW");
+  byId("objectTitle").dataset.subtitle=worldMoves?"Moving":"Stationary";
+  legend([[gold,"Corner A"],[observerColor,"Corner B"]]);
+  updateCubeSelection();
+  render();
+}
+function updateCubeSelection(){
+  cubeIndices=Array.from(cubeSelection,axis=>cubeAxes.indexOf(axis));
+  for(const button of byId("cubeAxes").children){
+    button.setAttribute("aria-pressed",button.textContent===cubeSelection);
+  }
+  const hidden=Array.from(cubeAxes).filter(axis=>!cubeSelection.includes(axis));
+  const visibleMotion=cubeIndices.some(i=>movingCoordinates[i]);
+  const fullMotion=movingCoordinates.some(Boolean);
+  const status=visibleMotion?"Moving":"Stationary";
+  setText("pathTitle","Observer · "+cubeSelection);
+  byId("pathTitle").dataset.subtitle=status;
+  setText("cubeMotion",status);
+  byId("cubeMotion").style.color=visibleMotion?gold:teal;
+  setText("sixMotion",fullMotion?"Moving":worldMoves?"Matched":"At rest");
+  byId("sixMotion").style.color=fullMotion?gold:teal;
+  byId("sixSpeed").style.color=fullMotion?gold:teal;
+  setText("cubeHidden","Hidden axes are "+hidden.join(", ")+".");
+  let message;
+  if(!fullMotion && worldMoves){
+    message="You matched the cube. Every corner stays still in all six observer coordinates.";
+  }else if(!fullMotion){
+    message="The cube is still in the world frame. Start its rotation to try matching it.";
+  }else if(!visibleMotion){
+    message="The projection hides motion. The cube still moves along "+
+      hidden.filter(axis=>movingCoordinates[cubeAxes.indexOf(axis)]).join(", ")+".";
+  }else if(observerMode==="fixed"){
+    message="Select Manual to rotate the observer while the left view stays in the world frame.";
+  }else if(planes.some(p=>p.speed)){
+    message="Extra plane rates are active. They apply together with your manual spin, wobble and tilt.";
+  }else{
+    message="Adjust the violet controls to bring 6D speed to zero. Watch the marked corners on the right.";
+  }
+  setText("sixReason",message);
+}
+
+// Mixing coordinates can change the projected lengths, angles and rank.
+function cubeShape(points){
+  const [a,b,c]=[1,2,4].map(i=>points[i].map((v,j)=>v-points[0][j]));
+  const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const size=Math.max(hypot(...a),hypot(...b),hypot(...c));
+  if(size<1e-9)return "Point";
+  const area=Math.max(hypot(...cross(a,b)),hypot(...cross(b,c)),hypot(...cross(c,a)));
+  if(area<1e-9*size)return "Line";
+  if(abs(dot(a,cross(b,c)))<1e-9*area)return "Flat projection";
+  const distortion=Math.max(abs(dot(a,b)),abs(dot(b,c)),abs(dot(c,a)),abs(dot(a,a)-dot(b,b)),abs(dot(a,a)-dot(c,c)));
+  return distortion<1e-9*size*size?"Cube":"Skewed box";
+}
+function interpolate(a,b,fraction){
+  return [a[0]+(b[0]-a[0])*fraction,a[1]+(b[1]-a[1])*fraction];
+}
+function drawCubeFace(face){
+  const [a,b,c,d]=face.vertices;
+  const front=face.depth>1e-8;
+  const tint=["#4dc9ec","#559df3","#56e4cd"][face.pair];
+  const fill=ctx.createLinearGradient(a[0],a[1],c[0],c[1]);
+  fill.addColorStop(0,tint+(front?"48":"14"));
+  fill.addColorStop(1,tint+(front?"1c":"08"));
+  trace(face.vertices,front?"#a9f5ed":"#72b5d180",front?1.7:1,[],true);
+  ctx.fillStyle=fill;
+  ctx.fill();
+  if(!front)return;
+  for(const fraction of [1/3,2/3]){
+    trace([interpolate(a,b,fraction),interpolate(d,c,fraction)],tint+"72",.9);
+    trace([interpolate(a,d,fraction),interpolate(b,c,fraction)],tint+"72",.9);
+  }
+  for(let i=0;i<4;i++){
+    const p=face.vertices[i];
+    trace([interpolate(p,face.vertices[(i+3)%4],.08),p,interpolate(p,face.vertices[(i+1)%4],.08)],"#e0fffc",2);
+  }
+}
+function drawCube(left){
+  const axes=left?"UVW":cubeSelection;
+  const indices=left?uvwIndices:cubeIndices;
+  const moving=left?worldMoves:indices.some(i=>movingCoordinates[i]);
+  const points=cubeCorners.map(p=>cubeProjection(p,moving?time:0,indices,left));
+  if(!left){
+    setText("cubeShape",cubeShape(points));
+    const speed=cubeSpeed(time);
+    const display=movingCoordinates.some(Boolean) && speed<.0005?"<0.001":speed.toFixed(3);
+    setText("sixSpeed",display+" r/s");
+  }
+  const screen=points.map(camera);
+  drawSpatialAxes(axes);
+  const faces=cubeFaces.map((corners,i)=>{
+    const vertices=corners.map(j=>screen[j]);
+    const depth=vertices.reduce((total,p)=>total+p[2],0)/4;
+    return {vertices,depth,pair:Math.floor(i/2)};
+  });
+  ctx.lineJoin="round";
+  faces.sort((a,b)=>a.depth-b.depth).forEach(drawCubeFace);
+  for(const p of screen)bead(p,"#d9fdfd",2.6,false);
+  labelSpatialAxes(axes);
+  const extraRate=left?0:observerRotations.reduce((sum,r)=>sum+abs(r.speed),0);
+  const seconds=Math.min(2,75/(abs(cubeSpin)+abs(cubeWobble)+extraRate||1));
+  if(moving){
+    track(t=>cubeProjection(cubeCorners[7],t,indices,left),seconds,gold);
+  }else bead(screen[7],gold,5.4);
+  bead(screen[4],observerColor,5);
+}
+
+let dirty=true;
+function renderPane(name,frame){
+  currentCamera=cameras[name];
+  width=splitView()?canvasWidth/2:canvasWidth;
+  const offset=splitView() && name===paneNames[mode][1]?width:0;
+  const extraHeader=innerWidth<=402?27:0;
+  const usableHeight=height-(sixD()?159:spatial()?195:splitView()?155:90)-extraHeader;
+  centerX=offset+width/2;
+  centerY=height/2+(spatial()?34:splitView()?21:5)+extraHeader/2;
+  scale=Math.min(width*.391,usableHeight*.395)*currentCamera.zoom;
+  if(sixD() && name==="projection" && observerMode!=="fixed" && planes.some(p=>p.speed))scale*=.84;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(offset,0,width,height);
+  ctx.clip();
+  if(spatial()){
+    sky(v=>v);
+    if(sixD())drawCube(name==="uvw");
+    else drawFive(name==="wv");
+  }else if(name==="ship"){
+    // Full compensation equals the starting pose. Use it directly to avoid
+    // tiny floating-point fluctuations in the depth order of the panels.
+    let relative=frame;
+    if(manual()){
+      const sample=stationary?0:time;
+      relative=quaternionFrame(sample,observed(sample));
+    }else if(following())relative=follow==="both"?quaternionFrame(0):quaternionFrame(time,observed(time));
+    // Rotate the world into the observer's frame as well as the ship.
+    const world=v=>{
+      if(locked)return inverse(frame,v);
+      if(following())return transform(relative,inverse(frame,v));
+      return v;
+    };
+    sky(world);
+    plotShip(relative,world);
+  }else{
+    sky(v=>v);
+    plotOther();
+  }
+  ctx.restore();
+}
+function render(){
+  if(!canvasWidth || (!spatial() && !dimensions))return;
+  dirty=false;
+  ctx.clearRect(0,0,canvasWidth,height);
+  byId("time").value=time;
+  fill(byId("time"));
+  setText("clock",time.toFixed(2)+" s");
+  if(spatial()){
+    for(const name of paneNames[mode])renderPane(name);
+    return;
+  }
+  const frame=quaternionFrame(time);
+  if(linked()){
+    for(const name of paneNames[mode])renderPane(name,frame);
+  }else renderPane(mode,frame);
+  const direct=mode==="shadow";
+  dial("dialA",teal,(direct?pre:rateA)*time*deg,direct?1:cos(tilt/2));
+  dial("dialB",gold,(direct?spin:rateB)*time*deg,direct?1:sin(tilt/2));
+  if(manual()){
+    setText("measure",stationary?"0°/s":relativeSpeed(time).toFixed(2)+"°/s");
+    byId("measure").style.color=stationary?teal:gold;
+  }else if(mode==="path"){
+    const hidden=[0,1,2,3].find(i=>!dimensions.includes(i));
+    if(byId("undo").checked){
+      const q0=orientation(0);
+      const drift=hypot(...inRotatingFrame(orientation(time),time).map((v,i)=>v-q0[i]));
+      setText("measure",drift<1e-12?"< 10⁻¹²":drift.toPrecision(3));
+    }else{
+      setText("measure","XYZW"[hidden]+" = "+orientation(time)[hidden].toFixed(3));
+    }
+    byId("measure").style.color=teal;
+  }else if(!linked()){
+    const err=errorAt(time,frame,direct);
+    setText("measure",err<1e-9?"< 10⁻⁹ %":err.toFixed(3)+"%");
+    byId("measure").style.color=err<.005?teal:gold;
+  }
+}
+function setPlaying(value){
+  playing=value;
+  const play=byId("play");
+  const shape=playing?"M4 3h4v14H4zM12 3h4v14h-4z":"M5 2 18 10 5 18z";
+  play.innerHTML='<svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor"><path d="'+shape+'"/></svg>';
+  play.title=playing?"Pause":"Play";
+  play.setAttribute("aria-label",play.title);
+}
+function preset(name){
+  inputs.forEach((input,i)=>input.value=presets[name][i]);
+  byId("preset").value=name;
+  time=0;
+  configure();
+}
+function reset(){
+  mode="linked";
+  cameraHome();
+  byId("shape").value="ship";
+  resetFive();
+  resetSix();
+  follow="manual";
+  for(const input of observerInputs)input.value=0;
+  byId("lock").checked=false;
+  byId("undo").checked=false;
+  projections.path="XZW";projections.shadow="XYZ";
+  byId("speed").value=1;
+  preset("steady");
+  setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+byId("reset").onclick=reset;
+byId("home").onclick=()=>{cameraHome();render()};
+byId("play").onclick=()=>setPlaying(!playing);
+byId("rewind").onclick=()=>{time=0;render()};
+byId("preset").onchange=e=>preset(e.target.value);
+byId("shape").onchange=configure;
+byId("time").oninput=e=>{setPlaying(false);time=Number(e.target.value);render()};
+byId("lock").onchange=configure;
+byId("undo").onchange=configure;
+byId("projection").onchange=e=>{projections[linked()?"path":mode]=e.target.value;configure()};
+for(const b of document.querySelectorAll("[data-follow]")){
+  b.onclick=()=>{follow=b.dataset.follow;configure()};
+}
+function updateFromPlanes(){
+  const a=Number(byId("changeA").value),b=Number(byId("changeB").value);
+  byId("spin").value=a-b;
+  byId("pre").value=a+b;
+  byId("preset").value="custom";
+  configure();
+}
+byId("changeA").oninput=byId("changeB").oninput=updateFromPlanes;
+for(const input of observerInputs)input.oninput=configure;
+for(const b of document.querySelectorAll("[data-mode]")){
+  b.onclick=()=>{
+    mode=b.dataset.mode;
+    focusedPane=splitView()?paneNames[mode][0]:mode;
+    configure();
+  };
+}
+for(const input of inputs){
+  input.oninput=()=>{
+    byId("preset").value="custom";
+    configure();
+  };
+}
+const guide=byId("guide");
+byId("help").onclick=()=>guide.showModal();
+byId("close").onclick=()=>guide.close();
+guide.onclick=e=>{if(e.target===guide && !guide.matches(":hover"))guide.close()};
+function paneAt(e){
+  if(!splitView())return mode;
+  const left=e.clientX-scene.getBoundingClientRect().left<canvasWidth/2;
+  return paneNames[mode][left?0:1];
+}
+function orbit(dx,dy){
+  const view=cameras[splitView()?focusedPane:mode];
+  view.yaw+=dx;
+  view.elevation=Math.max(-Math.PI/2,Math.min(Math.PI/2,view.elevation+dy));
+  dirty=true;
+}
+function magnify(factor){
+  const view=cameras[splitView()?focusedPane:mode];
+  view.zoom=Math.max(.5,Math.min(3,view.zoom*factor));dirty=true;
+}
+scene.onpointerdown=e=>{
+  focusedPane=paneAt(e);
+  scene.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+};
+scene.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  orbit((e.clientX-drag.x)*.009,(e.clientY-drag.y)*.009);
+  drag.x=e.clientX;drag.y=e.clientY;
+};
+scene.onlostpointercapture=()=>{drag=null};
+scene.addEventListener("wheel",e=>{
+  e.preventDefault();focusedPane=paneAt(e);magnify(Math.exp(-e.deltaY*.001));
+},{passive:false});
+scene.onkeydown=e=>{
+  const keys={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]};
+  if(Object.hasOwn(keys,e.key)){
+    e.preventDefault();
+    orbit(...keys[e.key]);
+  }else if(e.key==="+" || e.key==="=")magnify(1.1);
+  else if(e.key==="-")magnify(1/1.1);
+};
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space" && !guide.open && !e.target.closest("button,select,input")){
+    e.preventDefault();
+    if(!e.repeat)setPlaying(!playing);
+  }
+});
+let last=performance.now();
+function tick(now){
+  const elapsed=(now-last)/1000;
+  last=now;
+  if(!guide.open && !document.hidden){
+    if(playing){
+      time=(time+elapsed*Number(byId("speed").value))%duration;
+      dirty=true;
+    }
+    if(dirty)render();
+  }
+  requestAnimationFrame(tick);
+}
+document.addEventListener("visibilitychange",()=>last=performance.now());
+reset();
+new ResizeObserver(resize).observe(scene);
+requestAnimationFrame(tick);
+
+</script>
+</body>
+</html>
